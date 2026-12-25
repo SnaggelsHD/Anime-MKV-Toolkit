@@ -27,7 +27,7 @@ def probe_duration(path: Path) -> float:
     result = subprocess.run(
         ["ffprobe", "-v", "error", "-show_entries", "format=duration",
          "-of", "default=noprint_wrappers=1:nokey=1", str(path)],
-        capture_output=True, text=True,
+        capture_output=True, encoding="utf-8", errors="replace",
     )
     if result.returncode != 0:
         raise FfmpegError(f"ffprobe failed: {result.stderr.strip()}")
@@ -51,7 +51,7 @@ def probe_audio_streams(path: Path) -> list[AudioStreamInfo]:
     automatic (default-flagged) stream selection."""
     result = subprocess.run(
         ["ffprobe", "-v", "error", "-select_streams", "a", "-show_streams", "-of", "json", str(path)],
-        capture_output=True, text=True,
+        capture_output=True, encoding="utf-8", errors="replace",
     )
     if result.returncode != 0:
         raise FfmpegError(f"ffprobe failed: {result.stderr.strip()}")
@@ -99,7 +99,7 @@ def extract_audio(src: Path, dest_wav: Path, audio_index: int | None = None) -> 
     if audio_index is not None:
         cmd += ["-map", f"0:a:{audio_index}"]
     cmd += ["-vn", "-ac", "1", "-ar", str(SR), "-f", "wav", str(dest_wav)]
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    result = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace")
     if result.returncode != 0 or not dest_wav.exists():
         raise FfmpegError(f"ffmpeg audio extraction failed for {src}: {result.stderr[-500:]}")
 

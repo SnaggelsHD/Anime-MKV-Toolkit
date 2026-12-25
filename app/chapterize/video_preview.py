@@ -33,7 +33,7 @@ def _probe_first_video_codec(path: Path) -> str | None:
     result = subprocess.run(
         ["ffprobe", "-v", "error", "-select_streams", "v:0",
          "-show_entries", "stream=codec_name", "-of", "json", str(path)],
-        capture_output=True, text=True,
+        capture_output=True, encoding="utf-8", errors="replace",
     )
     if result.returncode != 0:
         raise PreviewError(f"ffprobe failed: {result.stderr.strip()}")
@@ -86,7 +86,7 @@ def get_or_build_preview(mkv_path: Path, audio_index: int | None) -> Path:
         "-movflags", "+faststart",
         str(tmp_path),
     ]
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    result = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace")
     if result.returncode != 0 or not tmp_path.exists():
         tmp_path.unlink(missing_ok=True)
         raise PreviewError(f"ffmpeg failed to build preview: {result.stderr[-800:]}")

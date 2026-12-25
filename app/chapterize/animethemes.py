@@ -333,7 +333,7 @@ async def download_and_cache_theme(anime_slug: str, theme: Theme, log=lambda msg
             "ffmpeg", "-y", "-i", str(raw_path),
             "-vn", "-ac", "1", "-ar", "22050", "-f", "wav", str(audio_path),
         ],
-        capture_output=True, text=True,
+        capture_output=True, encoding="utf-8", errors="replace",
     )
     raw_path.unlink(missing_ok=True)
     if result.returncode != 0 or not audio_path.exists():
