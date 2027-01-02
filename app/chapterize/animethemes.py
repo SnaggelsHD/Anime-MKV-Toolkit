@@ -26,7 +26,7 @@ _TIMEOUT = httpx.Timeout(20.0, read=60.0)
 
 
 def parse_episode_ranges(text: str | None) -> list[tuple[int, int]]:
-    """Parse an animethemeentries "episodes" string like "1-12", "5", or
+    """Parse a theme entry's "episodes" string like "1-12", "5", or
     "1-12,15" into a list of inclusive (start, end) integer ranges. Any
     non-numeric fragments (e.g. "NC", "unknown") are ignored."""
     if not text:
@@ -157,8 +157,8 @@ async def _graphql(query: str, variables: dict) -> dict:
 
 _SEARCH_QUERY = """
 query($q: String!, $first: Int!) {
-  search(search: $q, first: $first) {
-    anime { id slug year season title { romaji english native } }
+  search(search: $q, first: $first, page: 1) {
+    anime { data { id slug year season title { romaji english native } } }
   }
 }
 """
@@ -166,10 +166,10 @@ query($q: String!, $first: Int!) {
 _THEMES_QUERY = """
 query($slug: String!) {
   anime(slug: $slug) {
-    animethemes {
+    themes {
       id slug type sequence
       song { title { romaji native } }
-      animethemeentries {
+      entries {
         episodes
         videos { nodes { basename link audio { basename link } } }
       }
@@ -184,7 +184,7 @@ async def search_anime(query: str, limit: int = 12) -> list[AnimeResult]:
     if not query:
         return []
     data = await _graphql(_SEARCH_QUERY, {"q": query, "first": limit})
-    items = (data.get("search") or {}).get("anime") or []
+    items = ((data.get("search") or {}).get("anime") or {}).get("data") or []
     results = []
     for item in items:
         title = item.get("title") or {}
@@ -203,12 +203,12 @@ async def search_anime(query: str, limit: int = 12) -> list[AnimeResult]:
 async def get_themes(anime_slug: str) -> list[Theme]:
     data = await _graphql(_THEMES_QUERY, {"slug": anime_slug})
     anime = data.get("anime") or {}
-    raw_themes = anime.get("animethemes") or []
+    raw_themes = anime.get("themes") or []
 
     themes = []
     for rt in raw_themes:
         song_title = ((rt.get("song") or {}).get("title") or {})
-        entries = rt.get("animethemeentries") or []
+        entries = rt.get("entries") or []
         video = None
         episode_ranges: list[tuple[int, int]] = []
         for entry in entries:
